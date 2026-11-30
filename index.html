@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catálogo Oficial — Boutique</title>
+  <style>
+    :root {
+      --primary: #064e3b;
+      --primary-glow: #10b981;
+      --accent: #d97706;
+      --accent-glow: #fbbf24;
+      --glass-header: rgba(15, 23, 42, 0.72);
+      --glass-card: rgba(255, 255, 255, 0.12);
+      --glass-card-hover: rgba(255, 255, 255, 0.18);
+      --glass-border: rgba(255, 255, 255, 0.22);
+      --text-white: #ffffff;
+      --text-soft: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    body {
+      min-height: 100vh; color: var(--text-white); display: flex; flex-direction: column;
+      background: linear-gradient(135deg, rgba(6, 78, 59, 0.78), rgba(15, 23, 42, 0.85)),
+                  url('https://unsplash.com') center/cover fixed;
+    }
+
+    /* PANTALLA MANTENIMIENTO (CUANDO ESTADO ES INACTIVO) */
+    .maintenance-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      background: rgba(2, 6, 23, 0.85);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      display: none; align-items: center; justify-content: center; padding: 24px;
+    }
+    .maintenance-overlay.active { display: flex; }
+    .maintenance-box {
+      background: rgba(30, 41, 59, 0.82); border: 1px solid rgba(251, 191, 36, 0.4);
+      max-width: 480px; width: 100%; border-radius: 24px; padding: 38px 28px;
+      text-align: center; box-shadow: 0 25px 60px rgba(0,0,0,0.65);
+    }
+
+    /* BANNER PROMOCIONAL SUPERIOR */
+    .promo-banner {
+      background: linear-gradient(90deg, #047857, #d97706, #047857);
+      background-size: 200% auto; color: #fff; text-align: center;
+      padding: 9px 16px; font-size: 13.5px; font-weight: 700; letter-spacing: 0.4px;
+      border-bottom: 1px solid rgba(255,255,255,0.25);
+    }
+
+    /* CABECERA TRANSPARENTE DE LA BOUTIQUE */
+    .store-header {
+      background: var(--glass-header); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--glass-border);
+      padding: 14px 28px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 16px;
+      position: sticky; top: 0; z-index: 100; box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    }
+    .store-brand { display: flex; align-items: center; gap: 14px; }
+    .store-logo {
+      width: 60px; height: 60px; border-radius: 14px; object-fit: contain;
+      border: 2px solid var(--accent-glow); background: rgba(255,255,255,0.12);
+    }
+    .store-title {
+      font-size: 23px; font-weight: 800; letter-spacing: 0.3px;
+      background: linear-gradient(90deg, #ffffff, #fde68a);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .store-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    .btn-glass {
+      padding: 9px 16px; border-radius: 12px; border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.14); color: #fff; font-weight: 700;
+      font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      text-decoration: none; backdrop-filter: blur(8px); transition: all 0.2s ease;
+    }
+    .btn-glass:hover { background: rgba(255, 255, 255, 0.25); transform: translateY(-1px); }
+    .btn-wa {
+      background: linear-gradient(135deg, #16a34a, #10b981); border: none; color: #fff;
+      padding: 10px 16px; border-radius: 12px; font-weight: 700; font-size: 13.5px;
+      text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35); transition: transform 0.2s ease;
+    }
+    .btn-wa:hover { transform: scale(1.02); }
+
+    /* BARRA DE FILTROS TRANSPARENTE */
+    .container { max-width: 1340px; width: 100%; margin: 26px auto; padding: 0 22px; flex: 1; }
+    .filter-bar {
+      background: rgba(15, 23, 42, 0.62); backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border); border-radius: 16px;
+      padding: 16px 20px; margin-bottom: 24px;
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+    }
+    .filter-inputs { display: flex; flex-wrap: wrap; gap: 10px; flex: 1; min-width: 260px; }
+    .glass-input {
+      padding: 10px 14px; border-radius: 11px; border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 14px; flex: 1; min-width: 180px;
+    }
+    .glass-input::placeholder { color: #cbd5e1; }
+    .glass-input option { background: #0f172a; color: #fff; }
+
+    /* CUADRÍCULA DE PRENDAS (PC, LAPTOP Y MÓVIL) */
+    .catalog-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 22px;
+    }
+    .fashion-card {
+      background: var(--glass-card); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border); border-radius: 18px; overflow: hidden;
+      display: flex; flex-direction: column; box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+      transition: transform 0.25s ease, background 0.25s ease;
+    }
+    .fashion-card:hover { transform: translateY(-5px); background: var(--glass-card-hover); }
+    .fashion-img-wrap { position: relative; width: 100%; height: 290px; background: rgba(15, 23, 42, 0.5); overflow: hidden; }
+    .fashion-img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s ease; }
+    .fashion-card:hover .fashion-img { transform: scale(1.04); }
+    .tag-status {
+      position: absolute; top: 12px; right: 12px; padding: 5px 12px; border-radius: 20px;
+      font-size: 11.5px; font-weight: 800; letter-spacing: 0.4px; backdrop-filter: blur(8px);
+    }
+    .tag-disp { background: rgba(16, 185, 129, 0.88); color: #fff; }
+    .tag-agot { background: rgba(220, 38, 38, 0.88); color: #fff; }
+    .tag-cat {
+      position: absolute; top: 12px; left: 12px; padding: 4px 10px; border-radius: 20px;
+      font-size: 11px; font-weight: 700; background: rgba(15, 23, 42, 0.78); color: var(--accent-glow);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+    .fashion-body { padding: 18px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+    .price-box {
+      display: flex; align-items: baseline; justify-content: space-between;
+      padding: 8px 12px; border-radius: 10px; background: rgba(15, 23, 42, 0.52);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .store-footer {
+      background: var(--glass-header); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--glass-border); padding: 18px 20px;
+      text-align: center; font-size: 13px; color: var(--text-soft); margin-top: 30px;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- PANTALLA CRISTALIZADA DE MANTENIMIENTO (SI LA APLICACIÓN ESTÁ INACTIVA) -->
+  <div id="maintenanceOverlay" class="maintenance-overlay">
+    <div class="maintenance-box">
+      <div style="font-size:52px;">✨🛍️✨</div>
+      <h2 style="margin-top:12px; font-size:24px; color:#fde68a;">Estamos en Mantenimiento</h2>
+      <p style="font-size:15px; line-height:1.6; color:#e2e8f0; margin:14px 0 22px;">
+        Estamos renovando nuestra vitrina virtual para brindarte una mejor experiencia de compra. Muy pronto volveremos con nuestras nuevas colecciones y promociones exclusivas.
+      </p>
+      <a id="btnWhatsAppMantenimiento" href="#" target="_blank" class="btn-wa">
+        💬 Escríbenos por WhatsApp
+      </a>
+    </div>
+  </div>
+
+  <!-- BANNER COMERCIAL SUPERIOR -->
+  <div id="promoBannerTop" class="promo-banner">
+    ✨ Nueva Colección Disponible • Envíos a toda Venezuela ✨
+  </div>
+
+  <!-- CABECERA PROFESIONAL -->
+  <header class="store-header">
+    <div class="store-brand">
+      <img id="publicLogoImg" src="data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='60' height='60'><rect width='60' height='60' fill='%23064e3b'/><text x='50%' y='55%' fill='white' font-size='12' font-family='sans-serif' text-anchor='middle'>LOGO</text></svg>" class="store-logo" alt="Logo Boutique" />
+      <div>
+        <h1 id="publicStoreName" class="store-title">Iconikas Fashion</h1>
+        <small id="publicStoreSub" style="color:#cbd5e1; font-size:12.5px;">📍 Ciudad Bolívar, Venezuela • Moda Exclusiva</small>
+      </div>
+    </div>
+
+    <div class="store-actions">
+      <button id="btnVozPublica" class="btn-glass" onclick="alternarVozPublica()">🔊 Bienvenida</button>
+      <a id="btnGrupoWhatsAppPublico" href="#" target="_blank" class="btn-wa">💬 Grupo VIP WhatsApp</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- BARRA DE BÚSQUEDA Y FILTROS -->
+    <section class="filter-bar">
+      <div class="filter-inputs">
+        <input type="text" id="filtroPublicoTexto" class="glass-input" placeholder="🔍 Buscar prenda, modelo, talla o color..." onkeyup="renderCatalogoPublico()" />
+        <select id="filtroPublicoCat" class="glass-input" style="max-width:210px;" onchange="renderCatalogoPublico()">
+          <option value="TODOS">👗 Todas las Categorías</option>
+          <option value="Damas">💃 Damas</option>
+          <option value="Caballeros">👔 Caballeros</option>
+          <option value="Unisex">✨ Unisex</option>
+        </select>
+      </div>
+      <div style="font-size:13px; color:#fde68a; font-weight:700;">
+        Mostrando <span id="contadorPublicoPrendas">0</span> modelos disponibles
+      </div>
+    </section>
+
+    <!-- VITRINA DE MODELOS -->
+    <section id="publicCatalogGrid" class="catalog-grid">
+      <p style="grid-column:1/-1; text-align:center; padding:40px; font-size:16px;">Cargando vitrina de colección...</p>
+    </section>
+  </main>
+
+  <footer class="store-footer">
+    © Juancho-2030 Ciudad Bolívar, Venezuela — Reservados los derechos de autor.
+  </footer>
+
+  <script>
+    const URL_APPS_SCRIPT_TIENDA = "https://script.google.com/macros/s/AKfycbyNnd2s7SMRfgnMneHQgTbh_keX_zy9QfmVOzakst_wpOhjgraCokryD-FA5ALW9RpkLg/exec";
+    const URL_APPS_SCRIPT_WEB = "https://script.google.com/macros/s/AKfycbyZPb8ArTqNdcmTnYyDokIGT4vRz2B-AUoqmWGeni92XUmnAcVtZZOmsv3suKqHeC62/exec";
+
+    let DATOS_TIENDA = {
+      licencia: { Estado_Servicio: "ACTIVO" },
+      configuracion: {
+        Nombre_Boutique: "Iconikas Fashion",
+        Ciudad: "Ciudad Bolívar",
+        Pais: "Venezuela",
+        Telefono: "412-8741118",
+        Link_Grupo_WhatsApp: "#",
+        Tasa_Dia: 50
+      },
+      inventario: []
+    };
+
+    let DATOS_WEB_MATRIZ = {
+      configuracion_extra: {
+        Nombre_Web: "Iconikas Fashion",
+        Logo_Web_URL: "",
+        Logo_Web_Ancho: 60,
+        Logo_Web_Alto: 60,
+        Banner_Web_Texto: "✨ Nueva Colección Disponible • Envíos a toda Venezuela ✨"
+      },
+      catalogo_web_extra: []
+    };
+
+    let VOZ_SALUDO_EJECUTADO = false;
+
+    function hablarBienvenida(texto) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(texto);
+      u.lang = "es-ES";
+      window.speechSynthesis.speak(u);
+    }
+
+    function alternarVozPublica() {
+      const nombre = (DATOS_WEB_MATRIZ.configuracion_extra.Nombre_Web || DATOS_TIENDA.configuracion.Nombre_Boutique || "nuestra boutique").trim();
+      hablarBienvenida(`Bienvenidos a ${nombre}. Descubre nuestra exclusiva colección de moda.`);
+    }
+
+    function construirUrlWa(telefono, mensaje) {
+      const esquema = "https" + String.fromCharCode(58, 47, 47);
+      const dominio = ["wa", "me"].join(".");
+      let tel = (telefono || "").toString().replace(/\D/g, "");
+      if (tel && !tel.startsWith("58")) tel = "58" + tel.replace(/^0/, "");
+      const txt = encodeURIComponent(mensaje || "");
+      return tel ? `${esquema}${dominio}/${tel}?text=${txt}` : `${esquema}${dominio}/?text=${txt}`;
+    }
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      await Promise.all([cargarTiendaPublica(), cargarWebMatrizPublica()]);
+      aplicarIdentidadWebPublica();
+      renderCatalogoPublico();
+    });
+
+    async function cargarTiendaPublica() {
+      if (!URL_APPS_SCRIPT_TIENDA || URL_APPS_SCRIPT_TIENDA.includes("PEGA_AQUI")) return;
+      try {
+        const sep = URL_APPS_SCRIPT_TIENDA.includes("?") ? "&" : "?";
+        const r = await fetch(URL_APPS_SCRIPT_TIENDA + sep + "api=1", { method: "GET", redirect: "follow" });
+        const res = await r.json();
+        if (res && res.status === "success") DATOS_TIENDA = res;
+      } catch (e) { console.error("Error leyendo inventario tienda:", e); }
+    }
+
+    async function cargarWebMatrizPublica() {
+      if (!URL_APPS_SCRIPT_WEB || URL_APPS_SCRIPT_WEB.includes("PEGA_AQUI")) return;
+      try {
+        const sep = URL_APPS_SCRIPT_WEB.includes("?") ? "&" : "?";
+        const r = await fetch(URL_APPS_SCRIPT_WEB + sep + "api=1", { method: "GET", redirect: "follow" });
+        const res = await r.json();
+        if (res && res.status === "success") DATOS_WEB_MATRIZ = res;
+      } catch (e) { console.error("Error leyendo datos matriz web:", e); }
+    }
+
+    function aplicarIdentidadWebPublica() {
+      const cfg = DATOS_TIENDA.configuracion || {};
+      const lic = DATOS_TIENDA.licencia || {};
+      const ext = DATOS_WEB_MATRIZ.configuracion_extra || {};
+
+      // 1. Validar si la aplicación está INACTIVA desde la hoja de cálculo
+      const estadoServicio = (lic.Estado_Servicio || "ACTIVO").toString().trim().toUpperCase();
+      if (estadoServicio === "INACTIVO") {
+        document.getElementById("btnWhatsAppMantenimiento").href = construirUrlWa(
+          cfg.Telefono || "",
+          "Hola, quisiera información sobre sus prendas disponibles."
+        );
+        document.getElementById("maintenanceOverlay").classList.add("active");
+        return;
+      } else {
+        document.getElementById("maintenanceOverlay").classList.remove("active");
+      }
+
+      // 2. Nombre, Logo y Tamaño editados desde la Página Matriz
+      const nombreWeb = (ext.Nombre_Web || cfg.Nombre_Boutique || "Iconikas Fashion").trim();
+      document.title = `${nombreWeb} — Catálogo Oficial`;
+      document.getElementById("publicStoreName").textContent = nombreWeb;
+      document.getElementById("publicStoreSub").textContent = `📍 ${cfg.Ciudad || "Ciudad Bolívar"}, ${cfg.Pais || "Venezuela"} • Moda Exclusiva`;
+
+      const logoUrl = ext.Logo_Web_URL || cfg.Logo_Boutique_URL || "";
+      const imgLogo = document.getElementById("publicLogoImg");
+      if (logoUrl) imgLogo.src = logoUrl;
+      const ancho = Math.max(30, Math.min(260, Number(ext.Logo_Web_Ancho) || 60));
+      const alto = Math.max(30, Math.min(200, Number(ext.Logo_Web_Alto) || 60));
+      imgLogo.style.width = ancho + "px";
+      imgLogo.style.height = alto + "px";
+
+      // 3. Banner Promocional y Grupo WhatsApp
+      const bannerTxt = (ext.Banner_Web_Texto || "").trim();
+      const bannerEl = document.getElementById("promoBannerTop");
+      if (bannerTxt) {
+        bannerEl.textContent = bannerTxt;
+        bannerEl.style.display = "block";
+      } else {
+        bannerEl.style.display = "none";
+      }
+
+      document.getElementById("btnGrupoWhatsAppPublico").href = cfg.Link_Grupo_WhatsApp || "#";
+
+      // 4. Bienvenida hablada con el nombre editado de la tienda
+      if (!VOZ_SALUDO_EJECUTADO) {
+        VOZ_SALUDO_EJECUTADO = true;
+        hablarBienvenida(`Bienvenidos a ${nombreWeb}. Descubre nuestra colección de moda.`);
+      }
+    }
+
+    function obtenerCatalogoFusionado() {
+      // Prendas de la tienda principal (solo lectura pública, sin revelar cantidad exacta de stock)
+      const deTienda = (DATOS_TIENDA.inventario || []).map(p => ({
+        codigo: p.Codigo_Modelo || "",
+        nombre: p.Nombre_Prenda || "Prenda",
+        categoria: p.Categoria || "Damas",
+        talla: p.Talla || "Única",
+        color: p.Color || "Varios",
+        precioUsd: Number(p.Precio_Venta_USD || 0),
+        disponible: Number(p.Stock_Actual || 0) > 0,
+        imagen: p.Imagen_URL || ""
+      }));
+
+      // Prendas adicionales publicadas desde la Página Matriz
+      const deMatriz = (DATOS_WEB_MATRIZ.catalogo_web_extra || []).map(p => ({
+        codigo: p.Codigo_Modelo || "",
+        nombre: p.Nombre_Prenda || "Prenda",
+        categoria: p.Categoria || "Damas",
+        talla: p.Talla || "Única",
+        color: p.Color || "Varios",
+        precioUsd: Number(p.Precio_Venta_USD || 0),
+        disponible: (p.Estado || "Disponible").toString().toLowerCase() === "disponible",
+        imagen: p.Imagen_URL || ""
+      }));
+
+      return [...deMatriz.reverse(), ...deTienda];
+    }
+
+    function renderCatalogoPublico() {
+      const grid = document.getElementById("publicCatalogGrid");
+      const txt = (document.getElementById("filtroPublicoTexto").value || "").toLowerCase().trim();
+      const cat = document.getElementById("filtroPublicoCat").value;
+      const tasa = Number((DATOS_TIENDA.configuracion || {}).Tasa_Dia || 50);
+      const telTienda = (DATOS_TIENDA.configuracion || {}).Telefono || "";
+      const nombreTienda = document.getElementById("publicStoreName").textContent;
+
+      const lista = obtenerCatalogoFusionado().filter(item =>
+        (cat === "TODOS" || item.categoria === cat) &&
+        `${item.codigo} ${item.nombre} ${item.talla} ${item.color}`.toLowerCase().includes(txt)
+      );
+
+      document.getElementById("contadorPublicoPrendas").textContent = lista.length;
+
+      if (!lista.length) {
+        grid.innerHTML = `<p style="grid-column:1/-1; text-align:center; padding:40px; font-size:16px; color:#e2e8f0;">No se encontraron modelos con ese filtro.</p>`;
+        return;
+      }
+
+      const imgFallback = "data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='400' height='300'><rect width='400' height='300' fill='%231e293b'/><text x='50%' y='50%' fill='%2394a3b8' font-size='18' font-family='sans-serif' text-anchor='middle'>IMAGEN NO DISPONIBLE</text></svg>";
+
+      grid.innerHTML = lista.map(p => {
+        const precioBs = (p.precioUsd * tasa).toFixed(2);
+        const mensajeWa = `Hola *${nombreTienda}*, me interesa esta prenda del catálogo web:\n• Modelo: ${p.nombre} (Cód: ${p.codigo})\n• Talla/Color: ${p.talla} / ${p.color}\n• Precio: $${p.precioUsd.toFixed(2)} (Bs. ${precioBs})\n¿Está disponible?`;
+        const linkPedido = construirUrlWa(telTienda, mensajeWa);
+
+        return `
+          <article class="fashion-card">
+            <div class="fashion-img-wrap">
+              <span class="tag-cat">${p.categoria}</span>
+              <span class="tag-status ${p.disponible ? 'tag-disp' : 'tag-agot'}">${p.disponible ? 'Disponible' : 'Agotado'}</span>
+              <img src="${p.imagen || imgFallback}" alt="${p.nombre}" class="fashion-img" onerror="this.src='${imgFallback}'" />
+            </div>
+            <div class="fashion-body">
+              <div>
+                <small style="color:#fde68a; font-weight:700;">Cód: ${p.codigo}</small>
+                <h3 style="font-size:18px; margin:4px 0; color:#fff;">${p.nombre}</h3>
+                <p style="font-size:13px; color:#cbd5e1;">Talla: ${p.talla} • Color: ${p.color}</p>
+              </div>
+              <div>
+                <div class="price-box" style="margin-bottom:10px;">
+                  <strong style="font-size:21px; color:#34d399;">$${p.precioUsd.toFixed(2)}</strong>
+                  <span style="font-size:13.5px; color:#e2e8f0; font-weight:600;">Bs. ${precioBs}</span>
+                </div>
+                <a href="${linkPedido}" target="_blank" class="btn-wa" style="width:100%;">
+                  💬 Pedir por WhatsApp
+                </a>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+  </script>
+</body>
+</html>
+
+

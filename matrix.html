@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Matriz Web — Boutique</title>
+  <style>
+    :root {
+      --primary: #064e3b;
+      --primary-light: #10b981;
+      --accent: #d97706;
+      --accent-glow: #fbbf24;
+      --danger: #dc2626;
+      --glass-bg: rgba(15, 23, 42, 0.72);
+      --glass-card: rgba(30, 41, 59, 0.78);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --text-light: #f8fafc;
+      --text-muted: #cbd5e1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    body {
+      min-height: 100vh; color: var(--text-light); display: flex; flex-direction: column;
+      background: linear-gradient(135deg, rgba(6, 78, 59, 0.88), rgba(15, 23, 42, 0.92)),
+                  url('https://unsplash.com') center/cover fixed;
+    }
+    .net-banner {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 10002;
+      padding: 8px 16px; text-align: center; font-size: 13px; font-weight: 700; color: #fff;
+      transform: translateY(-100%); opacity: 0; transition: all 0.35s ease; pointer-events: none;
+    }
+    .net-banner.show { transform: translateY(0); opacity: 1; }
+    .net-banner.online { background: #16a34a; border-bottom: 2px solid #86efac; }
+    .net-banner.offline { background: #dc2626; border-bottom: 2px solid #fca5a5; }
+
+    .glass-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .glass-overlay.active { display: flex; }
+    .glass-box {
+      background: var(--glass-card); border: 1px solid var(--glass-border);
+      max-width: 400px; width: 100%; border-radius: 20px; padding: 32px;
+      text-align: center; box-shadow: 0 25px 50px rgba(0,0,0,0.6);
+    }
+    .pin-input {
+      width: 190px; text-align: center; font-size: 28px; letter-spacing: 10px;
+      padding: 12px; border-radius: 12px; border: 2px solid var(--accent-glow);
+      margin: 18px auto; display: block; font-weight: 700;
+      background: rgba(15, 23, 42, 0.85); color: #fff;
+    }
+
+    .matrix-header {
+      background: var(--glass-bg); backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--glass-border);
+      padding: 14px 24px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 14px;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .brand-box { display: flex; align-items: center; gap: 12px; }
+    .web-logo-preview {
+      width: 60px; height: 60px; border-radius: 12px; object-fit: contain;
+      border: 2px solid var(--accent-glow); background: rgba(255,255,255,0.1);
+      transition: all 0.2s ease;
+    }
+    .container { max-width: 1200px; width: 100%; margin: 24px auto; padding: 0 18px; flex: 1; }
+    .panel-glass {
+      background: var(--glass-card); backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border); border-radius: 16px;
+      padding: 22px; margin-bottom: 22px; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+    .panel-title {
+      font-size: 17px; font-weight: 700; color: var(--accent-glow);
+      margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group label { font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
+    .form-control {
+      padding: 10px 12px; border-radius: 10px; border: 1px solid var(--glass-border);
+      background: rgba(15, 23, 42, 0.75); color: #fff; font-size: 14px;
+    }
+    .btn {
+      padding: 10px 18px; border-radius: 10px; border: none; font-weight: 700;
+      font-size: 13.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: linear-gradient(135deg, #059669, #10b981); color: #fff; }
+    .btn-accent { background: linear-gradient(135deg, #d97706, #f59e0b); color: #fff; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-outline { background: rgba(255,255,255,0.1); border: 1px solid var(--glass-border); color: #fff; }
+    .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+    .grid-prendas { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+    .card-prenda {
+      background: rgba(15, 23, 42, 0.72); border: 1px solid var(--glass-border);
+      border-radius: 14px; overflow: hidden; display: flex; flex-direction: column;
+    }
+    .card-prenda img { width: 100%; height: 210px; object-fit: cover; background: #1e293b; }
+    .card-prenda-body { padding: 12px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+
+    .btn-spinner {
+      width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: #fff; border-radius: 50%; display: inline-block; animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .toast-box {
+      position: fixed; bottom: 24px; right: 24px; z-index: 10005;
+      background: #064e3b; color: #fff; padding: 12px 20px; border-radius: 12px;
+      font-weight: 600; font-size: 14px; border-left: 5px solid #10b981;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.4); transform: translateY(120px); opacity: 0; transition: all 0.3s ease;
+    }
+    .toast-box.show { transform: translateY(0); opacity: 1; }
+    .toast-box.error { background: #991b1b; border-left-color: #fca5a5; }
+
+    .matrix-footer {
+      background: var(--glass-bg); border-top: 1px solid var(--glass-border);
+      padding: 16px; text-align: center; font-size: 12.5px; color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div id="netStatusBanner" class="net-banner online">🟢 Conectado a internet — Sincronización activa</div>
+  <div id="toastBox" class="toast-box">✅ Guardado correctamente</div>
+
+  <!-- PANTALLA CRISTALIZADA CON PIN (MISMO PIN DE LA TIENDA) -->
+  <div id="pinLockOverlay" class="glass-overlay active">
+    <div class="glass-box">
+      <div style="font-size:44px;">🔐</div>
+      <h2 style="margin-top:8px;">Acceso Matriz Web</h2>
+      <p style="font-size:13.5px; color:var(--text-muted); margin-top:6px;">
+        Introduce el PIN de seguridad de la boutique para administrar la vitrina pública.
+      </p>
+      <input type="password" id="unlockPinInput" maxlength="4" class="pin-input" placeholder="••••" onkeyup="if(event.key==='Enter') verificarPinMatriz()" />
+      <button class="btn btn-accent" style="width:100%; justify-content:center;" onclick="verificarPinMatriz()">🔓 Entrar al Panel Matriz</button>
+    </div>
+  </div>
+
+  <!-- CABECERA MATRIZ -->
+  <header class="matrix-header">
+    <div class="brand-box">
+      <img id="previewLogoWeb" src="data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='60' height='60'><rect width='60' height='60' fill='%23064e3b'/><text x='50%' y='55%' fill='white' font-size='12' font-family='sans-serif' text-anchor='middle'>LOGO</text></svg>" class="web-logo-preview" alt="Logo Web" />
+      <div>
+        <h1 id="tituloHeaderMatriz" style="font-size:19px;">Iconikas Fashion — Matriz Web</h1>
+        <small style="color:var(--text-muted);">Gestión de Identidad Visual y Catálogo Público</small>
+      </div>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+      <button id="btnToggleVoz" class="btn btn-outline btn-sm" onclick="alternarVozMatriz()">🔊 Voz Activa</button>
+      <button class="btn btn-accent btn-sm" onclick="bloquearMatriz()">🔒 Bloquear</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- PANEL 1: CONFIGURACIÓN DE CABECERA, LOGO Y PÍXELES -->
+    <section class="panel-glass">
+      <div class="panel-title">
+        <span>🎨 Cabecera de la Página Web, Logo y Banner Comercial</span>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Nombre de la Tienda en la Web</label>
+          <input type="text" id="webNombreTienda" class="form-control" placeholder="Iconikas Fashion" oninput="actualizarVistaPreviaCabecera()" />
+        </div>
+        <div class="form-group">
+          <label>Subir Nuevo Logo (Imagen)</label>
+          <input type="file" id="webLogoFile" accept="image/*" class="form-control" onchange="previsualizarArchivoLogo(this)" />
+        </div>
+        <div class="form-group">
+          <label>Ancho Logo (píxeles)</label>
+          <input type="number" id="webLogoAncho" class="form-control" value="60" min="30" max="260" onchange="aplicarPixelesLogo(true)" />
+        </div>
+        <div class="form-group">
+          <label>Alto Logo (píxeles)</label>
+          <input type="number" id="webLogoAlto" class="form-control" value="60" min="30" max="200" onchange="aplicarPixelesLogo(true)" />
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-top:12px;">
+        <label>Texto del Banner Superior en la Web Pública</label>
+        <input type="text" id="webBannerTexto" class="form-control" placeholder="✨ Nueva Colección Disponible • Envíos a toda Venezuela ✨" />
+      </div>
+
+      <button id="btnGuardarCabeceraWeb" class="btn btn-accent" style="margin-top:16px;" onclick="guardarCabeceraWeb(this)">💾 Guardar Cabecera y Logo Web</button>
+    </section>
+    <!-- PANEL 2: SUBIR PRENDAS EXCLUSIVAS A LA VITRINA WEB -->
+    <section class="panel-glass">
+      <div class="panel-title">
+        <span>👗 Publicar Nueva Prenda en la Vitrina Pública</span>
+      </div>
+      <div class="form-grid">
+        <div class="form-group"><label>Código Modelo</label><input type="text" id="webProdCodigo" class="form-control" placeholder="MOD-101" /></div>
+        <div class="form-group"><label>Nombre Prenda</label><input type="text" id="webProdNombre" class="form-control" placeholder="Conjunto Ejecutivo Dama" /></div>
+        <div class="form-group">
+          <label>Departamento</label>
+          <select id="webProdCategoria" class="form-control">
+            <option value="Damas">Damas</option>
+            <option value="Caballeros">Caballeros</option>
+            <option value="Unisex">Unisex</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Talla(s)</label><input type="text" id="webProdTalla" class="form-control" placeholder="S, M, L" /></div>
+        <div class="form-group"><label>Color(es)</label><input type="text" id="webProdColor" class="form-control" placeholder="Negro, Beige" /></div>
+        <div class="form-group"><label>Precio Venta ($ USD)</label><input type="number" id="webProdPrecio" class="form-control" step="0.01" placeholder="25.00" /></div>
+        <div class="form-group">
+          <label>Estado en Web</label>
+          <select id="webProdEstado" class="form-control">
+            <option value="Disponible">Disponible</option>
+            <option value="Agotado">Agotado</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Foto de la Prenda</label><input type="file" id="webProdFotoFile" accept="image/*" class="form-control" /></div>
+      </div>
+      <button id="btnPublicarPrendaWeb" class="btn btn-primary" style="margin-top:16px;" onclick="publicarPrendaWeb(this)">📸 Subir Foto y Publicar Prenda</button>
+    </section>
+
+    <!-- PANEL 3: PRENDAS PUBLICADAS DESDE ESTA MATRIZ -->
+    <section class="panel-glass">
+      <div class="panel-title">
+        <span>✨ Catálogo Extra Publicado desde Matriz (<span id="countPrendasExtra">0</span>)</span>
+        <button class="btn btn-outline btn-sm" onclick="cargarDatosMatriz(true)">🔄 Actualizar</button>
+      </div>
+      <div id="gridPrendasWebExtra" class="grid-prendas"></div>
+    </section>
+  </main>
+
+  <footer class="matrix-footer">
+    © Juancho-2030 Ciudad Bolívar, Venezuela — Reservados los derechos de autor.
+  </footer>
+
+  <script>
+    const URL_APPS_SCRIPT_TIENDA = "https://script.google.com/macros/s/AKfycbyNnd2s7SMRfgnMneHQgTbh_keX_zy9QfmVOzakst_wpOhjgraCokryD-FA5ALW9RpkLg/exec";
+    const URL_APPS_SCRIPT_WEB = "https://script.google.com/macros/s/AKfycbyZPb8ArTqNdcmTnYyDokIGT4vRz2B-AUoqmWGeni92XUmnAcVtZZOmsv3suKqHeC62/exec";
+
+    let PIN_TIENDA_ACTUAL = "2525";
+    let VOZ_ACTIVA = true;
+    let LISTA_PRENDAS_EXTRA = [];
+    function hablarVoz(texto) {
+      if (!VOZ_ACTIVA || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(texto);
+      u.lang = "es-ES";
+      window.speechSynthesis.speak(u);
+    }
+
+    function alternarVozMatriz() {
+      VOZ_ACTIVA = !VOZ_ACTIVA;
+      const btn = document.getElementById("btnToggleVoz");
+      if (VOZ_ACTIVA) {
+        btn.innerHTML = "🔊 Voz Activa";
+        mostrarToast("Voz de Google activada");
+        hablarVoz("Voz activada.");
+      } else {
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        btn.innerHTML = "🔇 Voz Muteada";
+        mostrarToast("Voz silenciada");
+      }
+    }
+
+    function mostrarToast(msg, esError = false) {
+      const box = document.getElementById("toastBox");
+      box.textContent = (esError ? "⚠️ " : "✅ ") + msg;
+      box.classList.toggle("error", esError);
+      box.classList.add("show");
+      clearTimeout(window._tMatriz);
+      window._tMatriz = setTimeout(() => box.classList.remove("show"), 3200);
+    }
+
+    function setCargando(btn, activo, textoNormal) {
+      if (!btn) return;
+      if (activo) {
+        btn.dataset.orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = `<span class="btn-spinner"></span> Procesando...`;
+      } else {
+        btn.disabled = false;
+        btn.innerHTML = textoNormal || btn.dataset.orig || btn.innerHTML;
+      }
+    }
+
+    function actualizarRedMatriz(conVoz) {
+      const b = document.getElementById("netStatusBanner");
+      clearTimeout(window._netMatTimer);
+      if (navigator.onLine) {
+        b.className = "net-banner online show";
+        b.innerHTML = "🟢 Conectado a internet — Sincronización activa";
+        if (conVoz) hablarVoz("Conexión a internet restablecida.");
+        window._netMatTimer = setTimeout(() => b.classList.remove("show"), 3500);
+      } else {
+        b.className = "net-banner offline show";
+        b.innerHTML = "🔴 Sin conexión a internet — Verifique su red";
+        if (conVoz) hablarVoz("Atención. Aplicación sin conexión a internet.");
+      }
+    }
+
+    window.addEventListener("online", () => actualizarRedMatriz(true));
+    window.addEventListener("offline", () => actualizarRedMatriz(true));
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (!navigator.onLine) actualizarRedMatriz(false);
+      obtenerPinDesdeTienda();
+      cargarDatosMatriz(false);
+    });
+
+    async function obtenerPinDesdeTienda() {
+      try {
+        const sep = URL_APPS_SCRIPT_TIENDA.includes("?") ? "&" : "?";
+        const r = await fetch(URL_APPS_SCRIPT_TIENDA + sep + "api=1", { method: "GET", redirect: "follow" });
+        const res = await r.json();
+        if (res && res.status === "success" && res.configuracion && res.configuracion.PIN_Seguridad) {
+          PIN_TIENDA_ACTUAL = res.configuracion.PIN_Seguridad.toString().trim();
+        }
+      } catch (e) { console.error("Error leyendo PIN:", e); }
+    }
+
+    function verificarPinMatriz() {
+      const ing = document.getElementById("unlockPinInput").value.trim();
+      if (ing === PIN_TIENDA_ACTUAL) {
+        document.getElementById("pinLockOverlay").classList.remove("active");
+        const nom = document.getElementById("webNombreTienda").value || "la tienda";
+        hablarVoz("Acceso concedido al panel matriz de " + nom + ".");
+      } else {
+        mostrarToast("PIN incorrecto.", true);
+        hablarVoz("Pin incorrecto. Intente nuevamente.");
+      }
+    }
+
+    function bloquearMatriz() {
+      document.getElementById("unlockPinInput").value = "";
+      document.getElementById("pinLockOverlay").classList.add("active");
+      hablarVoz("Panel matriz bloqueado.");
+    }
+
+    function actualizarVistaPreviaCabecera() {
+      const nom = document.getElementById("webNombreTienda").value.trim() || "Mi Boutique";
+      document.getElementById("tituloHeaderMatriz").textContent = nom + " — Matriz Web";
+    }
+
+    function aplicarPixelesLogo(hablarCambio) {
+      const w = Math.max(30, Math.min(260, Number(document.getElementById("webLogoAncho").value) || 60));
+      const h = Math.max(30, Math.min(200, Number(document.getElementById("webLogoAlto").value) || 60));
+      const img = document.getElementById("previewLogoWeb");
+      img.style.width = w + "px";
+      img.style.height = h + "px";
+      if (hablarCambio) hablarVoz(`Tamaño de logo ajustado a ${w} por ${h} píxeles.`);
+    }
+
+    function previsualizarArchivoLogo(input) {
+      if (!input.files || !input.files.item(0)) return;
+      const r = new FileReader();
+      r.onload = e => {
+        document.getElementById("previewLogoWeb").src = e.target.result;
+        hablarVoz("Vista previa del logo cargada.");
+      };
+      r.readAsDataURL(input.files.item(0));
+    }
+
+    function leerArchivoBase64(input, cb) {
+      if (!input || !input.files || !input.files.item(0)) return cb("", "");
+      const f = input.files.item(0);
+      const r = new FileReader();
+      r.onload = e => cb(e.target.result, f.name);
+      r.readAsDataURL(f);
+    }
+
+    async function cargarDatosMatriz(notificar) {
+      if (!URL_APPS_SCRIPT_WEB || URL_APPS_SCRIPT_WEB.includes("PEGA_AQUI")) return;
+      try {
+        const sep = URL_APPS_SCRIPT_WEB.includes("?") ? "&" : "?";
+        const r = await fetch(URL_APPS_SCRIPT_WEB + sep + "api=1", { method: "GET", redirect: "follow" });
+        const res = await r.json();
+        if (res && res.status === "success") {
+          const ext = res.configuracion_extra || {};
+          document.getElementById("webNombreTienda").value = ext.Nombre_Web || "Iconikas Fashion";
+          document.getElementById("webLogoAncho").value = ext.Logo_Web_Ancho || 60;
+          document.getElementById("webLogoAlto").value = ext.Logo_Web_Alto || 60;
+          document.getElementById("webBannerTexto").value = ext.Banner_Web_Texto || "";
+          if (ext.Logo_Web_URL) document.getElementById("previewLogoWeb").src = ext.Logo_Web_URL;
+          actualizarVistaPreviaCabecera();
+          aplicarPixelesLogo(false);
+
+          LISTA_PRENDAS_EXTRA = res.catalogo_web_extra || [];
+          renderPrendasWebExtra();
+          if (notificar) {
+            mostrarToast("Catálogo web actualizado.");
+            hablarVoz("Catálogo web actualizado.");
+          }
+        }
+      } catch (e) { console.error("Error cargando matriz:", e); }
+    }
+
+    function guardarCabeceraWeb(btn) {
+      if (!URL_APPS_SCRIPT_WEB || URL_APPS_SCRIPT_WEB.includes("PEGA_AQUI")) {
+        return mostrarToast("Pega primero tu URL en URL_APPS_SCRIPT_WEB.", true);
+      }
+      const nombre = document.getElementById("webNombreTienda").value.trim() || "Iconikas Fashion";
+      const ancho = Number(document.getElementById("webLogoAncho").value) || 60;
+      const alto = Number(document.getElementById("webLogoAlto").value) || 60;
+      const banner = document.getElementById("webBannerTexto").value.trim();
+
+      setCargando(btn, true);
+      leerArchivoBase64(document.getElementById("webLogoFile"), async (b64, nomArchivo) => {
+        try {
+          const r = await fetch(URL_APPS_SCRIPT_WEB, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              accion: "guardarConfigExtra",
+              logo_web_base64: b64,
+              logo_web_nombre: nomArchivo,
+              configuracion: {
+                Nombre_Web: nombre,
+                Logo_Web_Ancho: ancho,
+                Logo_Web_Alto: alto,
+                Banner_Web_Texto: banner
+              }
+            }),
+            redirect: "follow"
+          });
+          const res = await r.json();
+          setCargando(btn, false, "💾 Guardar Cabecera y Logo Web");
+          if (res && res.status === "success") {
+            mostrarToast("Cabecera y logo guardados.");
+            hablarVoz(b64 ? "Logo subido y configuración de cabecera guardada correctamente." : "Configuración de cabecera web guardada.");
+            cargarDatosMatriz(false);
+          } else {
+            mostrarToast("Error al guardar cabecera.", true);
+          }
+        } catch (e) {
+          setCargando(btn, false, "💾 Guardar Cabecera y Logo Web");
+          mostrarToast("Error de conexión con el servidor.", true);
+        }
+      });
+    }
+
+    function publicarPrendaWeb(btn) {
+      if (!URL_APPS_SCRIPT_WEB || URL_APPS_SCRIPT_WEB.includes("PEGA_AQUI")) {
+        return mostrarToast("Pega primero tu URL en URL_APPS_SCRIPT_WEB.", true);
+      }
+      const codigo = document.getElementById("webProdCodigo").value.trim();
+      const nombre = document.getElementById("webProdNombre").value.trim();
+      const precio = document.getElementById("webProdPrecio").value;
+      if (!codigo || !nombre || !precio) {
+        hablarVoz("Por favor completa el código, nombre y precio de la prenda.");
+        return mostrarToast("Falta código, nombre o precio.", true);
+      }
+
+      setCargando(btn, true);
+      leerArchivoBase64(document.getElementById("webProdFotoFile"), async (b64, nomArchivo) => {
+        if (!b64) {
+          setCargando(btn, false, "📸 Subir Foto y Publicar Prenda");
+          hablarVoz("Debes seleccionar una foto de la prenda.");
+          return mostrarToast("Selecciona una imagen para publicar.", true);
+        }
+        try {
+          const r = await fetch(URL_APPS_SCRIPT_WEB, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              accion: "guardarPrendaWebExtra",
+              codigo_modelo: codigo,
+              nombre_prenda: nombre,
+              categoria: document.getElementById("webProdCategoria").value,
+              talla: document.getElementById("webProdTalla").value.trim() || "Única",
+              color: document.getElementById("webProdColor").value.trim() || "Varios",
+              precio_venta_usd: precio,
+              estado: document.getElementById("webProdEstado").value,
+              imagen_base64: b64,
+              imagen_nombre: nomArchivo
+            }),
+            redirect: "follow"
+          });
+          const res = await r.json();
+          setCargando(btn, false, "📸 Subir Foto y Publicar Prenda");
+          if (res && res.status === "success") {
+            document.getElementById("webProdCodigo").value = "";
+            document.getElementById("webProdNombre").value = "";
+            document.getElementById("webProdTalla").value = "";
+            document.getElementById("webProdColor").value = "";
+            document.getElementById("webProdPrecio").value = "";
+            document.getElementById("webProdFotoFile").value = "";
+            mostrarToast("Foto subida y prenda publicada en la web.");
+            hablarVoz("Foto subida y prenda publicada en la vitrina web.");
+            cargarDatosMatriz(false);
+          } else {
+            mostrarToast("No se pudo publicar la prenda.", true);
+          }
+        } catch (e) {
+          setCargando(btn, false, "📸 Subir Foto y Publicar Prenda");
+          mostrarToast("Error de conexión al subir imagen.", true);
+        }
+      });
+    }
+
+    function renderPrendasWebExtra() {
+      const grid = document.getElementById("gridPrendasWebExtra");
+      document.getElementById("countPrendasExtra").textContent = LISTA_PRENDAS_EXTRA.length;
+      if (!LISTA_PRENDAS_EXTRA.length) {
+        grid.innerHTML = `<p style="color:var(--text-muted); grid-column:1/-1; text-align:center; padding:20px;">Aún no has publicado prendas adicionales desde esta matriz.</p>`;
+        return;
+      }
+      grid.innerHTML = LISTA_PRENDAS_EXTRA.slice().reverse().map(p => `
+        <div class="card-prenda">
+          <img src="${p.Imagen_URL || ''}" alt="${p.Nombre_Prenda}" />
+          <div class="card-prenda-body">
+            <div>
+              <small style="color:var(--accent-glow); font-weight:700;">${p.Codigo_Modelo} • ${p.Categoria}</small>
+              <h4 style="margin:4px 0;">${p.Nombre_Prenda}</h4>
+              <p style="font-size:12px; color:var(--text-muted);">Talla: ${p.Talla} | Color: ${p.Color}</p>
+            </div>
+            <div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center;">
+              <strong style="font-size:17px; color:#34d399;">$${Number(p.Precio_Venta_USD).toFixed(2)}</strong>
+              <button class="btn btn-danger btn-sm" onclick="eliminarPrendaWeb('${p.ID_Web}')">🗑️ Quitar</button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function eliminarPrendaWeb(id) {
+      if (!confirm("¿Quitar esta prenda de la vitrina pública?")) return;
+      try {
+        const r = await fetch(URL_APPS_SCRIPT_WEB, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ accion: "eliminarPrendaWebExtra", id: id }),
+          redirect: "follow"
+        });
+        const res = await r.json();
+        if (res && res.status === "success") {
+          mostrarToast("Prenda retirada de la web.");
+          hablarVoz("Prenda eliminada de la vitrina.");
+          cargarDatosMatriz(false);
+        }
+      } catch (e) { mostrarToast("Error al eliminar.", true); }
+    }
+  </script>
+</body>
+</html>
+
+
