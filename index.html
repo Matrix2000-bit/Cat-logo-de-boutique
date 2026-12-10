@@ -410,6 +410,167 @@
         `;
       }).join("");
     }
+    
+     
+    /* === CARRUSEL ILIMITADO + ACTUALIZACIÓN RÁPIDA EN VIVO === */
+const URL_APPS_SCRIPT_CARRUSEL = "https://script.google.com/macros/s/AKfycbxMVoSOlxN0u1JcMTuVVffScP-MPrgGfw5FcH0EzGl2y36khjXRcFwtRxLK0TPz2uZDhA/exec";
+let LISTA_CARRUSEL_WEB = [];
+const SLIDE_WEB = {};
+let HUELLA_DATOS_WEB = "";
+
+(function inyectarEstilosCarruselWeb() {
+  const st = document.createElement("style");
+  st.textContent = `
+    .web-carousel-btn { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(15, 23, 42, 0.72); color: #fff; border: 1px solid rgba(255,255,255,0.25); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; z-index: 4; backdrop-filter: blur(4px); }
+    .web-carousel-btn:hover { background: #10b981; }
+    .web-carousel-prev { left: 8px; }
+    .web-carousel-next { right: 8px; }
+    .web-carousel-counter { position: absolute; bottom: 8px; right: 8px; background: rgba(15, 23, 42, 0.78); color: #fde68a; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 12px; z-index: 4; }
+  `;
+  document.head.appendChild(st);
+})();
+
+async function cargarCarruselWebPublico() {
+  if (!URL_APPS_SCRIPT_CARRUSEL || URL_APPS_SCRIPT_CARRUSEL.includes("PEGA_AQUI")) return;
+  try {
+    const sep = URL_APPS_SCRIPT_CARRUSEL.includes("?") ? "&" : "?";
+    const r = await fetch(URL_APPS_SCRIPT_CARRUSEL + sep + "t=" + Date.now(), { method: "GET", redirect: "follow" });
+    const res = await r.json();
+    if (res && res.status === "success" && Array.isArray(res.carrusel)) {
+      LISTA_CARRUSEL_WEB = res.carrusel;
+    }
+  } catch (e) { console.error("Error carrusel web:", e); }
+}
+
+function obtenerFotosModeloWeb(item) {
+  const fotos = [];
+  if (item.imagen) {
+    item.imagen.toString().split("|").map(u => u.trim()).filter(Boolean).forEach(u => {
+      if (!fotos.includes(u)) fotos.push(u);
+    });
+  }
+  const extra = LISTA_CARRUSEL_WEB.find(x =>
+    (item.id && String(x.ID_Producto) === String(item.id)) ||
+    (item.codigo !== "" && String(x.Codigo_Modelo) === String(item.codigo))
+  );
+  if (extra && extra.Galeria_URLs) {
+    extra.Galeria_URLs.toString().split("|").map(u => u.trim()).filter(Boolean).forEach(u => {
+      if (!fotos.includes(u)) fotos.push(u);
+    });
+  }
+  return fotos;
+}
+
+function moverCarruselWeb(clave, delta, total) {
+  if (total <= 1) return;
+  const actual = Number(SLIDE_WEB[clave] || 0);
+  const nuevo = (actual + delta + total) % total;
+  SLIDE_WEB[clave] = nuevo;
+  const imgEl = document.getElementById("web-img-" + clave);
+  const cntEl = document.getElementById("web-cnt-" + clave);
+  if (imgEl && imgEl.dataset.fotos) {
+    const arr = JSON.parse(imgEl.dataset.fotos);
+    if (arr[nuevo]) imgEl.src = arr[nuevo];
+  }
+  if (cntEl) cntEl.textContent = `${nuevo + 1} / ${total}`;
+}
+
+window.obtenerCatalogoFusionado = function() {
+  const deTienda = (DATOS_TIENDA.inventario || []).map((p, idx) => {
+    const base = {
+      uid: p.ID_Producto || ("T-" + idx),
+      id: p.ID_Producto || "",
+      codigo: p.Codigo_Modelo || "",
+      nombre: p.Nombre_Prenda || "Prenda",
+      categoria: p.Categoria || "Damas",
+      talla: p.Talla || "Única",
+      color: p.Color || "Varios",
+      precioUsd: Number(p.Precio_Venta_USD || 0),
+      disponible: Number(p.Stock_Actual || 0) > 0,
+      imagen: p.Imagen_URL || ""
+    };
+    base.fotos = obtenerFotosModeloWeb(base);
+    return base;
+  });
+
+  const deMatriz = (DATOS_WEB_MATRIZ.catalogo_web_extra || []).map((p, idx) => {
+    const base = {
+      uid: p.ID_Producto || ("M-" + idx),
+      id: p.ID_Producto || "",
+      codigo: p.Codigo_Modelo || "",
+      nombre: p.Nombre_Prenda || "Prenda",
+      categoria: p.Categoria || "Damas",
+      talla: p.Talla || "Única",
+      color: p.Color || "Varios",
+      precioUsd: Number(p.Precio_Venta_USD || 0),
+      disponible: (p.Estado || "Disponible").toString().toLowerCase() === "disponible",
+      imagen: p.Imagen_URL || ""
+    };
+    base.fotos = obtenerFotosModeloWeb(base);
+    return base;
+  });
+
+  return [...deMatriz.reverse(), ...deTienda];
+};
+
+window.renderCatalogoPublico = function() {
+  const grid = document.getElementById("publicCatalogGrid");
+  const txt = (document.getElementById("filtroPublicoTexto").value || "").toLowerCase().trim();
+  const cat = document.getElementById("filtroPublicoCat").value;
+  const tasa = Number((DATOS_TIENDA.configuracion || {}).Tasa_Dia || 50);
+  const telTienda = (DATOS_TIENDA.configuracion || {}).Telefono || "";
+  const nombreTienda = document.getElementById("publicStoreName").textContent;
+  const lista = obtenerCatalogoFusionado().filter(item =>
+    (cat === "TODOS" || item.categoria === cat) && `${item.codigo} ${item.nombre} ${item.talla} ${item.color}`.toLowerCase().includes(txt)
+  );
+  document.getElementById("contadorPublicoPrendas").textContent = lista.length;
+  if (!lista.length) {
+    grid.innerHTML = `<p style="grid-column:1/-1; text-align:center; padding:40px; font-size:16px; color:#e2e8f0;">No se encontraron modelos con ese filtro.</p>`;
+    return;
+  }
+  const imgFallback = "data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='400' height='300'><rect width='400' height='300' fill='%231e293b'/><text x='50%' y='50%' fill='%2394a3b8' font-size='18' font-family='sans-serif' text-anchor='middle'>IMAGEN NO DISPONIBLE</text></svg>";
+  grid.innerHTML = lista.map((p, idx) => {
+    const clave = String(p.uid || idx).replace(/[^a-zA-Z0-9_-]/g, "_");
+    const fotos = p.fotos && p.fotos.length ? p.fotos : (p.imagen ? [p.imagen] : []);
+    if (SLIDE_WEB[clave] === undefined || SLIDE_WEB[clave] >= fotos.length) SLIDE_WEB[clave] = 0;
+    const pos = SLIDE_WEB[clave];
+    const imgMostrar = fotos[pos] || imgFallback;
+    const fotosJson = JSON.stringify(fotos).replace(/'/g, "&#39;");
+    const precioBs = (p.precioUsd * tasa).toFixed(2);
+    const linkPedido = construirUrlWa(telTienda, `Hola *${nombreTienda}*, me interesa esta prenda del catálogo web:\n• Modelo: ${p.nombre} (Cód: ${p.codigo})\n• Talla/Color: ${p.talla} / ${p.color}\n• Precio: $${p.precioUsd.toFixed(2)} (Bs. ${precioBs})\n¿Está disponible?`);
+    return `
+      <article class="fashion-card">
+        <div class="fashion-img-wrap">
+          <span class="tag-cat">${p.categoria}</span>
+          <span class="tag-status ${p.disponible ? 'tag-disp' : 'tag-agot'}">${p.disponible ? 'Disponible' : 'Agotado'}</span>
+          <img id="web-img-${clave}" data-fotos='${fotosJson}' src="${imgMostrar}" alt="${p.nombre}" class="fashion-img" onerror="this.src='${imgFallback}'" />
+          ${fotos.length > 1 ? `<button type="button" class="web-carousel-btn web-carousel-prev" onclick="moverCarruselWeb('${clave}', -1, ${fotos.length})">❮</button>` : ""}
+          ${fotos.length > 1 ? `<button type="button" class="web-carousel-btn web-carousel-next" onclick="moverCarruselWeb('${clave}', 1, ${fotos.length})">❯</button>` : ""}
+          ${fotos.length > 0 ? `<span id="web-cnt-${clave}" class="web-carousel-counter">${pos + 1} / ${fotos.length}</span>` : ""}
+        </div>
+        <div class="fashion-body">
+          <div><small style="color:#fde68a; font-weight:700;">Cód: ${p.codigo}</small><h3 style="font-size:18px; margin:4px 0; color:#fff;">${p.nombre}</h3><p style="font-size:13px; color:#cbd5e1;">Talla: ${p.talla} • Color: ${p.color}</p></div>
+          <div><div class="price-box" style="margin-bottom:10px;"><strong style="font-size:21px; color:#34d399;">$${p.precioUsd.toFixed(2)}</strong><span style="font-size:13.5px; color:#e2e8f0; font-weight:600;">Bs. ${precioBs}</span></div><a href="${linkPedido}" target="_blank" class="btn-wa" style="width:100%;">💬 Pedir por WhatsApp</a></div>
+        </div>
+      </article>`;
+  }).join("");
+};
+
+async function sincronizarVitrinaEnVivo(esPrimera) {
+  await Promise.all([cargarTiendaPublica(), cargarWebMatrizPublica(), cargarCarruselWebPublico()]);
+  const huella = JSON.stringify([DATOS_TIENDA.inventario, DATOS_WEB_MATRIZ.catalogo_web_extra, LISTA_CARRUSEL_WEB, DATOS_TIENDA.licencia]);
+  if (esPrimera || huella !== HUELLA_DATOS_WEB) {
+    HUELLA_DATOS_WEB = huella;
+    aplicarIdentidadWebPublica();
+    renderCatalogoPublico();
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  sincronizarVitrinaEnVivo(true);
+  setInterval(() => sincronizarVitrinaEnVivo(false), 12000);
+});
+
   </script>
 </body>
 </html>
